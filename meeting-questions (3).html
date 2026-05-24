@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Newbie - Buddy Challenge Quest Card</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #d6e8f5;
+      --surface: #e8f3fb;
+      --surface2: #c4ddf0;
+      --border: rgba(30, 70, 110, 0.15);
+      --text-primary: #1a3a52;
+      --text-secondary: #3a6080;
+      --text-muted: #6a90aa;
+      --card-bg: #eef6fc;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 2.5rem 1rem;
+    }
+
+    .container { width: 100%; max-width: 560px; }
+
+    h1 {
+      font-size: 20px;
+      font-weight: 500;
+      color: var(--text-primary);
+      margin-bottom: 2rem;
+      line-height: 1.3;
+    }
+
+    .card-area {
+      perspective: 1000px;
+      margin-bottom: 1.25rem;
+    }
+
+    .card {
+      width: 100%;
+      min-height: 220px;
+      position: relative;
+      cursor: pointer;
+      transform-style: preserve-3d;
+      transition: transform 0.45s ease;
+      border-radius: 16px;
+    }
+
+    .card-face {
+      position: absolute;
+      width: 100%;
+      min-height: 220px;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 16px;
+      border: 0.5px solid var(--border);
+      background: var(--card-bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 2.5rem;
+      text-align: center;
+      gap: 14px;
+      user-select: none;
+    }
+
+    .card-back { transform: rotateY(180deg); }
+
+    .card-question {
+      font-size: 19px;
+      font-weight: 500;
+      line-height: 1.55;
+      color: var(--text-primary);
+    }
+
+    .counter {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .hint {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .bottom-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    button {
+      font-size: 14px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 0.5px solid var(--border);
+      background: var(--surface);
+      color: var(--text-primary);
+      cursor: pointer;
+      font-family: inherit;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: background 0.15s;
+    }
+
+    button:hover { background: var(--surface2); }
+    button:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.4; cursor: default; }
+
+    .btn-next { flex: 1; }
+
+    .done-msg {
+      display: none;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 14px;
+      margin-top: 1rem;
+    }
+
+    .progress {
+      width: 100%;
+      height: 4px;
+      background: var(--surface2);
+      border-radius: 99px;
+      margin-bottom: 1.5rem;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      background: var(--text-secondary);
+      border-radius: 99px;
+      transition: width 0.3s ease;
+      width: 0%;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>Newbie &mdash; Buddy Challenge Quest Card</h1>
+
+  <div class="progress">
+    <div class="progress-bar" id="progress-bar"></div>
+  </div>
+
+  <div class="card-area">
+    <div id="card" class="card" onclick="flipCard()">
+      <div class="card-face card-front" id="card-front">
+        <span style="font-size:38px">🃏</span>
+        <p class="hint">Tap to flip your first card</p>
+      </div>
+      <div class="card-face card-back">
+        <p class="card-question" id="card-question"></p>
+        <p class="counter" id="card-counter"></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-row">
+    <button class="btn-next" id="next-btn" onclick="nextQuestion()">
+      🔀 Next card
+    </button>
+    <button onclick="resetDeck()" title="Shuffle & restart">
+      🔄
+    </button>
+  </div>
+
+  <p class="done-msg" id="done-msg">
+    All cards done! Tap 🔄 to shuffle and restart.
+  </p>
+</div>
+
+<script>
+  const QUESTIONS = [
+    "What part of your personality are you currently working to improve?",
+    "Why did you join AIESEC, and how has that changed?",
+    "What AIESEC value speaks to you most, why?",
+    "What's a moment in AIESEC you're most proud of?",
+    "Biggest challenge you've faced in AIESEC?",
+    "Who has impacted you most in your LC?",
+    "What does leadership mean to you now?",
+    "What legacy do you want to leave in your team?",
+    "Have you ever wanted to end your journey with AIESEC?",
+    "Have you ever been to Regional/National Conference? If yes, what is your impression about it?",
+    "Advice you'd give to your newbie?",
+    "How do you want AIESEC to help you grow?",
+    "What's the weirdest food combination you actually enjoy?",
+    "If your life were a movie, what type of movie would it be?",
+    "Do an impression of someone in your LC (no names!)",
+    "What's one guilty pleasure song you always vibe to?",
+    "What emoji combo best describes your mood?",
+    "What's the most random thing in your bag right now?",
+    "Share a fun fact/TMI (Too Much Information) about yourself.",
+    "Dance/sing a part of a roll call or AIESEC song",
+    "Which JD in AIESEC that you most curious about?",
+    "Give a 3-second tutorial on something completely random",
+    "What is something that always brings a smile to your face?",
+    "What is a topic you could talk about for hours without getting bored?",
+    "What is a recent experience that changed your perspective on something?"
+  ];
+
+  let shuffled = [], currentIdx = -1, flipped = false;
+
+  function shuffle(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function updateProgress() {
+    const pct = currentIdx < 0 ? 0 : Math.round(((currentIdx + 1) / shuffled.length) * 100);
+    document.getElementById('progress-bar').style.width = pct + '%';
+  }
+
+  function resetDeck() {
+    shuffled = shuffle(QUESTIONS);
+    currentIdx = -1; flipped = false;
+    document.getElementById('card').style.transform = 'rotateY(0deg)';
+    document.getElementById('card-front').innerHTML = `
+      <span style="font-size:38px">🃏</span>
+      <p class="hint">Tap to flip your first card</p>
+    `;
+    document.getElementById('done-msg').style.display = 'none';
+    document.getElementById('next-btn').disabled = false;
+    updateProgress();
+  }
+
+  function flipCard() {
+    if (currentIdx < 0) { nextQuestion(); return; }
+    flipped = !flipped;
+    document.getElementById('card').style.transform = flipped ? 'rotateY(180deg)' : 'rotateY(0deg)';
+  }
+
+  function nextQuestion() {
+    if (currentIdx >= shuffled.length - 1) {
+      document.getElementById('done-msg').style.display = 'block';
+      document.getElementById('next-btn').disabled = true;
+      return;
+    }
+    currentIdx++;
+    document.getElementById('card-question').textContent = shuffled[currentIdx];
+    document.getElementById('card-counter').textContent = (currentIdx + 1) + ' / ' + shuffled.length;
+    flipped = true;
+    document.getElementById('card').style.transform = 'rotateY(180deg)';
+    updateProgress();
+  }
+
+  resetDeck();
+</script>
+</body>
+</html>
